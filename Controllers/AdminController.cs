@@ -287,8 +287,9 @@ public class AdminController : Controller
         var s = await Settings();
         var slots = new List<DateTime>();
 
-        bool isWorkingDay = s.WorkingDays.Split(',')
-            .Contains(((int)d.DayOfWeek).ToString());
+       bool isWorkingDay = (s.WorkingDays ?? "")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+    .Contains(((int)d.DayOfWeek).ToString());
 
         if (isWorkingDay && s.SlotMinutes > 0)
         {
@@ -360,7 +361,7 @@ public class AdminController : Controller
         ViewBag.Date = d.ToString("yyyy-MM-dd");
 
         ViewBag.Users = await _db.Users
-            .Where(u => u.Role != "Admin")
+            .Where(u => u.Role == "User")
             .OrderBy(u => u.Name)
             .ToListAsync();
 
@@ -418,7 +419,7 @@ public class AdminController : Controller
                 x.EndDateTime > startDateTime);
 
         if (!await _db.Users.AnyAsync(u =>
-                u.Id == userId && u.Role != "Admin") ||
+                u.Id == userId && u.Role == "User") ||
             startDateTime < now ||
             !isWorkingDay ||
             (!validEarly && !validDay) ||
@@ -623,7 +624,7 @@ public class AdminController : Controller
 
         var customer = await _db.Users.FirstOrDefaultAsync(u =>
             u.Phone == request.Phone &&
-            u.Role != "Admin");
+            u.Role == "User");
 
         if (customer == null)
             return NotFound();
@@ -649,7 +650,7 @@ public class AdminController : Controller
 
         var customer = await _db.Users.FirstOrDefaultAsync(u =>
             u.Id == model.UserId &&
-            u.Role != "Admin");
+            u.Role == "User");
 
         if (request == null ||
             request.IsResolved ||
@@ -771,4 +772,70 @@ public class AdminController : Controller
             nameof(Index),
             new { date = booking.StartDateTime.Date.ToString("yyyy-MM-dd") });
     }
+    // عرض وإدارة حسابات مسؤولي الملعب
+    public async Task<IActionResult> Managers()
+    {
+        var managers = await _db.Users
+            .Where(u => u.Role == "CourtManager")
+            .OrderBy(u => u.Name)
+            .ToListAsync();
+
+        return View(managers);
+    }
+
+    // إنشاء حساب مسؤول ملعب
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateManager(
+        string name,
+        string phone,
+        string password)
+    {
+        name = (name ?? "").Trim();
+        phone = (phone ?? "").Trim();
+        password ??= "";
+
+        if (string.IsNullOrWhiteSpace(name) ||
+            name.Length > 100)
+        {
+            TempData["Message"] = "اكتب اسمًا صحيحًا لمسؤول الملعب.";
+            return RedirectToAction(nameof(Managers));
+        }
+
+        if (phone.Length < 10 || phone.Length > 20)
+        {
+            TempData["Message"] = "رقم الهاتف غير صحيح.";
+            return RedirectToAction(nameof(Managers));
+        }
+
+        if (password.Length < 8)
+        {
+            TempData["Message"] = "كلمة المرور يجب ألا تقل عن 8 أحرف.";
+            return RedirectToAction(nameof(Managers));
+        }
+
+        bool phoneExists = await _db.Users
+            .AnyAsync(u => u.Phone == phone);
+
+        if (phoneExists)
+        {
+            TempData["Message"] = "رقم الهاتف مسجل بالفعل بحساب آخر.";
+            return RedirectToAction(nameof(Managers));
+        }
+
+        var manager = new User
+        {
+            Name = name,
+            Phone = phone,
+            PasswordHash = PasswordHasher.Hash(password),
+            Role = "CourtManager"
+        };
+
+        _db.Users.Add(manager);
+        await _db.SaveChangesAsync();
+
+        TempData["Message"] = "تم إنشاء حساب مسؤول الملعب بنجاح.";
+
+        return RedirectToAction(nameof(Managers));
+    }
+
 }

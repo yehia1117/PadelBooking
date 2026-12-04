@@ -9,7 +9,7 @@ using PadelBooking.Models;
 
 namespace PadelBooking.Controllers;
 
-[Authorize]
+[Authorize(Roles = "User")]
 public class BookingController : Controller
 {
     private readonly AppDbContext _db;
@@ -42,8 +42,9 @@ public class BookingController : Controller
 
         var slots = new List<DateTime>();
 
-        bool isWorkingDay = s.WorkingDays.Split(',')
-            .Contains(((int)chosen.DayOfWeek).ToString());
+       bool isWorkingDay = (s.WorkingDays ?? "")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+    .Contains(((int)chosen.DayOfWeek).ToString());
 
         if (isWorkingDay)
         {

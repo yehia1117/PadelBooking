@@ -1,0 +1,92 @@
+
+@using PadelBooking.Models
+@model List<User>
+
+@{
+    ViewData["Title"] = "مسؤولو الملعب";
+}
+
+<h2 class="fw-bold mb-3">إدارة مسؤولي الملعب</h2>
+
+<a asp-controller="Admin"
+   asp-action="Index"
+   class="btn btn-outline-success mb-3">
+    العودة للوحة الإدارة
+</a>
+
+<div class="date-picker-card mb-4">
+    <h5 class="fw-bold mb-3">إنشاء حساب مسؤول ملعب جديد</h5>
+
+    <form asp-action="CreateManager" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="mb-3">
+            <label class="form-label">اسم المسؤول</label>
+            <input type="text"
+                   name="name"
+                   class="form-control"
+                   maxlength="100"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">رقم الهاتف</label>
+            <input type="tel"
+                   name="phone"
+                   class="form-control"
+                   minlength="10"
+                   maxlength="20"
+                   required />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">كلمة المرور</label>
+            <input type="password"
+                   name="password"
+                   class="form-control"
+                   minlength="8"
+                   required />
+        </div>
+
+        <button type="submit" class="btn btn-green w-100">
+            إنشاء الحساب
+        </button>
+    </form>
+</div>
+
+<div class="date-picker-card">
+    <h5 class="fw-bold mb-3">حسابات مسؤولي الملعب</h5>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            لا توجد حسابات لمسؤولي الملعب حتى الآن.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>الاسم</th>
+                        <th>رقم الهاتف</th>
+                        <th>تاريخ إنشاء الحساب</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var manager in Model)
+                    {
+                        <tr>
+                            <td>@manager.Name</td>
+                            <td dir="ltr">@manager.Phone</td>
+                            <td>
+                                @manager.CreatedAt.ToString("yyyy/MM/dd")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
