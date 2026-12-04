@@ -1,0 +1,110 @@
+
+@using PadelBooking.Models
+@model List<DateTime>
+
+@{
+    ViewData["Title"] = "حجز يدوي";
+
+    var users = ViewBag.Users as List<User> ?? new List<User>();
+    var selectedDate = ViewBag.Date as string
+                       ?? DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<h2 class="fw-bold mb-3">إضافة حجز يدوي</h2>
+
+<div class="d-flex gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-outline-success">
+        📅 جدول المواعيد
+    </a>
+</div>
+
+<form asp-action="ManualBooking"
+      method="get"
+      class="date-picker-card mb-3">
+
+    <label class="form-label">اختر يوم الحجز</label>
+
+    <div class="d-flex gap-2">
+        <input type="date"
+               name="date"
+               value="@selectedDate"
+               min="@DateTime.Today.ToString("yyyy-MM-dd")"
+               class="form-control"
+               required />
+
+        <button type="submit" class="btn btn-green">
+            عرض المواعيد
+        </button>
+    </div>
+</form>
+
+<div class="date-picker-card">
+    <h5 class="fw-bold mb-3">بيانات الحجز</h5>
+
+    @if (!users.Any())
+    {
+        <div class="alert alert-warning">
+            لا يوجد عملاء مسجلون حاليًا.
+        </div>
+    }
+    else if (!Model.Any())
+    {
+        <div class="alert alert-info">
+            لا توجد مواعيد متاحة في هذا اليوم.
+        </div>
+    }
+    else
+    {
+        <form asp-action="CreateManual" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="mb-3">
+                <label class="form-label">العميل المسجل</label>
+
+                <select name="userId"
+                        class="form-select"
+                        required>
+
+                    <option value="">اختر العميل</option>
+
+                    @foreach (var user in users)
+                    {
+                        <option value="@user.Id">
+                            @user.Name - @user.Phone
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">الموعد المتاح</label>
+
+                <select name="startDateTime"
+                        class="form-select"
+                        required>
+
+                    <option value="">اختر الموعد</option>
+
+                    @foreach (var slot in Model)
+                    {
+                        <option value="@slot.ToString("yyyy-MM-ddTHH:mm")">
+                            @(slot.ToString("hh:mm tt")
+                                .Replace("AM", "ص")
+                                .Replace("PM", "م"))
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <div class="alert alert-info">
+                سيتم تسجيل الحجز بحالة مؤكد ومدفوع.
+            </div>
+
+            <button type="submit"
+                    class="btn btn-green w-100"
+                    onclick="return confirm('هل تريد تسجيل الحجز وتأكيده؟')">
+                تأكيد الحجز اليدوي
+            </button>
+        </form>
+    }
+</div>

@@ -1,0 +1,148 @@
+
+@using PadelBooking.Models
+@model List<Booking>
+
+@{
+    ViewData["Title"] = "جدول مواعيد الملعب";
+
+    var blocks = ViewBag.Blocks as List<BlockedSlot>
+                 ?? new List<BlockedSlot>();
+
+    var selectedDate = ViewBag.Date as string
+                       ?? DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<h2 class="fw-bold mb-3">جدول مواعيد الملعب</h2>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-outline-success">
+        📅 جدول المواعيد
+    </a>
+
+    <a asp-action="ManualBooking" class="btn btn-green">
+        ➕ إضافة حجز يدوي
+    </a>
+</div>
+
+<form method="get" asp-action="Index" class="date-picker-card mb-3">
+    <label class="form-label">عرض مواعيد يوم</label>
+
+    <div class="d-flex gap-2">
+        <input type="date"
+               name="date"
+               value="@selectedDate"
+               class="form-control"
+               required />
+
+        <button type="submit" class="btn btn-green">
+            عرض
+        </button>
+    </div>
+</form>
+
+@if (blocks.Any())
+{
+    <div class="alert alert-warning mb-3">
+        <h6 class="fw-bold">المواعيد المغلقة</h6>
+
+        @foreach (var block in blocks)
+        {
+            <div class="mb-1">
+                @(block.StartDateTime.ToString("hh:mm tt")
+                    .Replace("AM", "ص")
+                    .Replace("PM", "م"))
+                -
+                @(block.EndDateTime.ToString("hh:mm tt")
+                    .Replace("AM", "ص")
+                    .Replace("PM", "م"))
+
+                · @block.Reason
+            </div>
+        }
+    </div>
+}
+
+<div class="date-picker-card">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">الحجوزات</h5>
+        <span class="text-secondary">
+            العدد: @Model.Count
+        </span>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-card text-center p-4">
+            لا توجد حجوزات في هذا اليوم.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle booking-table">
+                <thead>
+                    <tr>
+                        <th>رقم الحجز</th>
+                        <th>الميعاد</th>
+                        <th>العميل</th>
+                        <th>رقم التليفون</th>
+                        <th>الحالة</th>
+                        <th>الدفع</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var b in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">
+                                @b.BookingNumber
+                            </td>
+
+                            <td class="fw-semibold">
+                                @(b.StartDateTime.ToString("hh:mm tt")
+                                    .Replace("AM", "ص")
+                                    .Replace("PM", "م"))
+                                –
+                                @(b.EndDateTime.ToString("hh:mm tt")
+                                    .Replace("AM", "ص")
+                                    .Replace("PM", "م"))
+                            </td>
+
+                            <td>
+                                @b.User?.Name
+                            </td>
+
+                            <td dir="ltr">
+                                @b.User?.Phone
+                            </td>
+
+                            <td>
+                                <span class="status status-@b.Status">
+                                    @(b.Status switch
+                                    {
+                                        "Pending" => "منتظر",
+                                        "Confirmed" => "مؤكد",
+                                        "Rejected" => "مرفوض",
+                                        "Cancelled" => "ملغي",
+                                        "Expired" => "انتهت المهلة",
+                                        _ => b.Status
+                                    })
+                                </span>
+                            </td>
+
+                            <td>
+                                @(b.PaymentStatus switch
+                                {
+                                    "Paid" => "مدفوع",
+                                    "Unpaid" => "غير مدفوع",
+                                    _ => b.PaymentStatus
+                                })
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
